@@ -128,3 +128,27 @@ npm start
 - `db:reset` — clear all tables with counts
 - `db:seed` — full reseed with logs
 
+## Database Keep-Alive & Health Ping
+
+Neon serverless Postgres databases automatically go to sleep during periods of low usage. To keep the database warm and prevent cold-start delays:
+
+- **Endpoints**:
+  - `GET /api/ping`
+  - `GET /api/health`
+  - `GET /api/data/ping`
+- **Response**:
+  ```json
+  {
+    "success": true,
+    "message": "Database is alive and responsive",
+    "status": "healthy",
+    "database": "connected",
+    "latencyMs": 35,
+    "timestamp": "2026-07-26T07:16:56.000Z"
+  }
+  ```
+- **Automated Keep-Alive**:
+  - **Vercel Cron**: `vercel.json` is configured to ping `/api/ping` every 5 minutes (`*/5 * * * *`).
+  - **External Uptime Services**: You can also register `https://<your-domain>/api/ping` on services like UptimeRobot, cron-job.org, or GitHub Actions.
+
+

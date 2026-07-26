@@ -7,7 +7,19 @@ import companyRoute from "@/features/companies/server/route";
 import usersRoute from "@/features/users/server/route";
 import paymentRoute from "@/features/payment/server/route";
 
+import { pingDatabase } from "@/utils/db-ping";
+
 const app = new Hono().basePath("/api");
+
+app.get("/ping", async (c) => {
+  const result = await pingDatabase();
+  return c.json(result, result.success ? 200 : 503);
+});
+
+app.get("/health", async (c) => {
+  const result = await pingDatabase();
+  return c.json(result, result.success ? 200 : 503);
+});
 
 const routes = app
   .route("/data/users", authRoute)

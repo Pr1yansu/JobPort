@@ -148,7 +148,7 @@ Neon serverless Postgres databases automatically go to sleep during periods of l
   }
   ```
 - **Automated Keep-Alive**:
-  - **Vercel Cron**: `vercel.json` is configured to ping `/api/ping` every 5 minutes (`*/5 * * * *`).
-  - **External Uptime Services**: You can also register `https://<your-domain>/api/ping` on services like UptimeRobot, cron-job.org, or GitHub Actions.
+  - **Vercel Cron**: `vercel.json` is set to `0 0 * * *` (once per day) to comply with Vercel Hobby plan limits.
+  - **External Uptime Services (Recommended for Frequent Pings)**: For 5-10 minute pings to keep Neon Postgres warm continuously, configure `https://<your-domain>/api/ping` on free uptime services such as [cron-job.org](https://cron-job.org), [UptimeRobot](https://uptimerobot.com), or GitHub Actions.
 
 

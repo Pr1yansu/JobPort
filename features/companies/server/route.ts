@@ -5,6 +5,7 @@ import { db } from "@/config/db";
 import { company as Company } from "@/db/job-schema";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import { isDemoAccount } from "@/lib/people";
 import { companySchema } from "@/schema/job-schema";
 
 const app = new Hono()
@@ -47,6 +48,13 @@ const app = new Hono()
         return c.json({
           success: false,
           message: "Unauthorized.",
+        });
+      }
+
+      if (isDemoAccount(session.user.email)) {
+        return c.json({
+          success: false,
+          message: "Demo accounts can look around, but not delete companies.",
         });
       }
 
@@ -171,6 +179,13 @@ const app = new Hono()
         return c.json({
           success: false,
           message: "Unauthorized.",
+        });
+      }
+
+      if (session.user.role === "ADMIN" && isDemoAccount(session.user.email)) {
+        return c.json({
+          success: false,
+          message: "The demo admin can look around, but not change companies.",
         });
       }
 

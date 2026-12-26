@@ -531,7 +531,10 @@ const app = new Hono()
         .insert(jobSkills)
         .values(allSkills.map((skillId) => ({ jobId: job.id, skillId })));
 
-      await notifyFollowers(companyId, title, description);
+      // Anybody can post with a demo account, so those posts send no mail.
+      if (!isDemoAccount(user.email)) {
+        await notifyFollowers(companyId, title, description);
+      }
 
       return c.json({ success: true, message: "Job posted successfully" });
     } catch (error) {
@@ -1016,7 +1019,7 @@ const app = new Hono()
           .update(applicants)
           .set({ status })
           .where(
-            user.role === "ADMIN"
+            user.role === "ADMIN" && !isDemoAccount(user.email)
               ? eq(applicants.id, id)
               : and(eq(applicants.id, id), inArray(applicants.job_id, ownJobs))
           )

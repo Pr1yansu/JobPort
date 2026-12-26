@@ -5,8 +5,10 @@ import { orders } from "@/db/order";
 import { auth } from "@/auth";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { users } from "@/db/users-schema";
+import { PREMIUM_PRICE } from "@/features/payment/price";
+import { isPaymentGenuine } from "@/features/payment/server/signature";
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -16,17 +18,9 @@ const razorpay = new Razorpay({
 const app = new Hono()
   .post(
     "/razorpay",
-    zValidator(
-      "json",
-      z.object({
-        amount: z.number().min(1, "Amount must be greater than 0"),
-      })
-    ),
     async (c) => {
       const session = await auth();
       const user = session?.user;
-
-      const { amount } = c.req.valid("json");
 
       if (!user) {
         return c.json({ error: "Unauthorized" }, 401);
@@ -34,7 +28,7 @@ const app = new Hono()
 
       try {
         const rzOrder = await razorpay.orders.create({
-          amount: amount * 100,
+          amount: PREMIUM_PRICE * 100,
           currency: "INR",
           receipt: `receipt_${Date.now()}`,
           notes: {
@@ -51,12 +45,11 @@ const app = new Hono()
           .values({
             id: rzOrder.id,
             userId: user.id ?? "",
-            amount: amount.toString(),
+            amount: PREMIUM_PRICE.toString(),
             currency: "INR",
             status: "CREATED",
             receipt: rzOrder.receipt,
             razorpayOrderId: rzOrder.id,
-            razorpayPaymentId: rzOrder.id,
           })
           .returning();
 
@@ -77,12 +70,14 @@ const app = new Hono()
       "json",
       z.object({
         razorpayOrderId: z.string(),
+        razorpayPaymentId: z.string(),
+        razorpaySignature: z.string(),
       })
     ),
     async (c) => {
       const session = await auth();
       const user = session?.user;
-      const { razorpayOrderId } = c.req.valid("json");
+      const payment = c.req.valid("json");
       if (!user || !user.id) {
         return c.json({ error: "Unauthorized" }, 401);
       }
@@ -91,7 +86,12 @@ const app = new Hono()
         const order = await db
           .select()
           .from(orders)
-          .where(eq(orders.razorpayOrderId, razorpayOrderId))
+          .where(
+            and(
+              eq(orders.razorpayOrderId, payment.razorpayOrderId),
+              eq(orders.userId, user.id)
+            )
+          )
           .limit(1);
 
         if (!order.length) {
@@ -104,19 +104,30 @@ const app = new Hono()
           return c.json({ error: "Order already processed" }, 400);
         }
 
-        await db
-          .update(orders)
-          .set({ status: "COMPLETED", updatedAt: new Date() })
-          .where(eq(orders.razorpayOrderId, razorpayOrderId));
+        const paidInFull = Number(existingOrder.amount) >= PREMIUM_PRICE;
 
+        if (!paidInFull || !isPaymentGenuine(payment)) {
+          return c.json({ error: "Payment could not be verified" }, 400);
+        }
+
+        // Premium first: if the second step fails, the order can be sent again.
         await db
           .update(users)
           .set({ premium: true })
           .where(eq(users.id, user.id));
 
+        await db
+          .update(orders)
+          .set({
+            status: "COMPLETED",
+            razorpayPaymentId: payment.razorpayPaymentId,
+            updatedAt: new Date(),
+          })
+          .where(eq(orders.id, existingOrder.id));
+
         return c.json({
           message: "Payment successful",
-          orderId: razorpayOrderId,
+          orderId: payment.razorpayOrderId,
         });
       } catch (error) {
         console.error("Error processing payment:", error);

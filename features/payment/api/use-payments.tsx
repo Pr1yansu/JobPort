@@ -10,10 +10,9 @@ type CreateOrderResponse = {
 
 export const useRazorpayPayment = () => {
   return useMutation({
-    mutationFn: async (amount: number) => {
-      const res = await client.api.data.payment.razorpay["$post"]({
-        json: { amount },
-      });
+    mutationFn: async () => {
+      const res = await client.api.data.payment.razorpay["$post"]();
+      if (!res.ok) throw new Error("No order");
       return res.json() as Promise<CreateOrderResponse>;
     },
     onError: () => {

@@ -18,35 +18,30 @@ type PersonMarkProps = {
   className?: string;
 };
 
-/** Somebody's picture. Without one, or when it doesn't load, their initials. */
+/** Somebody's initials, and their picture on top once it has loaded. */
 export function PersonMark({ name, image, size = 36, className }: PersonMarkProps) {
   const { works, picture } = usePicture(image);
-  const style = { width: size, height: size, fontSize: Math.round(size * 0.36) };
-
-  if (image && works) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- pictures come from Google, GitHub and Facebook
-      <img
-        src={image}
-        alt=""
-        style={style}
-        referrerPolicy="no-referrer"
-        {...picture}
-        className={cn("flex-none rounded-full object-cover", className)}
-      />
-    );
-  }
 
   return (
     <span
       aria-hidden="true"
-      style={style}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
       className={cn(
-        "grid flex-none place-items-center rounded-full bg-ink font-bold text-white",
+        "relative grid flex-none place-items-center overflow-hidden rounded-full bg-ink font-bold text-white",
         className
       )}
     >
       {initials(name)}
+      {image && works && (
+        // eslint-disable-next-line @next/next/no-img-element -- pictures come from Google, GitHub and Facebook
+        <img
+          src={image}
+          alt=""
+          referrerPolicy="no-referrer"
+          {...picture}
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
     </span>
   );
 }

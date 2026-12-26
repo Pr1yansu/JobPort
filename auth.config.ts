@@ -6,7 +6,7 @@ import Credentials from "next-auth/providers/credentials";
 import { db } from "@/config/db";
 import { users } from "@/db/users-schema";
 import { eq } from "drizzle-orm/expressions";
-import { comparePasswords } from "./lib/password";
+import { comparePasswords, hashPassword, isOldHash } from "./lib/password";
 
 export default {
   providers: [
@@ -42,7 +42,15 @@ export default {
           return null;
         }
 
-        return user[0];
+        if (isOldHash(user[0].password)) {
+          await db
+            .update(users)
+            .set({ password: hashPassword(password as string) })
+            .where(eq(users.id, user[0].id));
+        }
+
+        const { id, name, image } = user[0];
+        return { id, name, image, email: user[0].email };
       },
     }),
   ],

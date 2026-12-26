@@ -79,7 +79,13 @@ export default function RegisterForm() {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input placeholder="******" {...field} disabled={isPending} />
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="******"
+                  {...field}
+                  disabled={isPending}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

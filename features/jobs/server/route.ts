@@ -13,7 +13,6 @@ import {
   applicants,
 } from "@/db/job-schema";
 import {
-  appliedAsRecruiterSchema,
   companySchema,
   experienceLevelSchema,
   jobLocationSchema,
@@ -34,16 +33,24 @@ import {
   inArray,
 } from "drizzle-orm/expressions";
 import { auth } from "@/auth";
+import { isDemoAccount, maskEmail, shownPerson } from "@/lib/people";
 import { sendMail } from "@/utils/mail";
 import { notifyFollowers } from "@/utils/notify-followers";
 
 const app = new Hono()
   .post(
     "/applyAsRecruiter",
-    zValidator("json", appliedAsRecruiterSchema),
     async (c) => {
       try {
-        const { userId, approved } = c.req.valid("json");
+        const session = await auth();
+        const userId = session?.user?.id;
+
+        if (!userId) {
+          return c.json({ success: false, message: "Please sign in first" });
+        }
+
+        // Only an admin's decision moves an application on from here.
+        const approved = "PENDING" as const;
 
         const adminsArr = await db
           .select()
@@ -712,7 +719,7 @@ const app = new Hono()
             company: true,
             jobType: true,
             jobLocation: true,
-            postedByUser: true,
+            postedByUser: { columns: shownPerson },
           },
         });
 
@@ -738,6 +745,9 @@ const app = new Hono()
   .get("/:id", async (c) => {
     try {
       const { id } = c.req.param();
+      const session = await auth();
+      const viewer = session?.user?.id;
+
       const data = await db.query.jobs.findFirst({
         where: (jobs) => eq(jobs.id, id),
         with: {
@@ -745,16 +755,16 @@ const app = new Hono()
           jobType: true,
           experienceLevel: true,
           jobLocation: true,
-          postedByUser: true,
+          postedByUser: { columns: { ...shownPerson, email: true } },
           jobSkills: {
             with: {
               skill: true,
             },
           },
+          // Who else applied is nobody's business: only the viewer's own application.
           applicants: {
-            with: {
-              user: true,
-            },
+            columns: { id: true, userId: true, status: true },
+            where: eq(applicants.userId, viewer ?? ""),
           },
         },
       });
@@ -762,7 +772,14 @@ const app = new Hono()
       return c.json({
         success: true,
         message: "Job fetched successfully",
-        job: data,
+        // Only people with an account may write to the recruiter.
+        job: data && {
+          ...data,
+          postedByUser: {
+            ...data.postedByUser,
+            email: viewer ? data.postedByUser.email : "",
+          },
+        },
       });
     } catch (error) {
       console.log(error);
@@ -932,7 +949,10 @@ const app = new Hono()
         id: item.applicationId,
         userId: item.applicantId,
         name: item.name,
-        email: item.email,
+        email:
+          item.email && isDemoAccount(user.email)
+            ? maskEmail(item.email)
+            : item.email,
         avatar: item.avatar ?? "/placeholder.svg",
         jobTitle: item.jobTitle,
         company: item.company,
@@ -987,10 +1007,19 @@ const app = new Hono()
         const { id } = c.req.param();
         const { status } = c.req.valid("json");
 
+        const ownJobs = db
+          .select({ id: jobs.id })
+          .from(jobs)
+          .where(eq(jobs.postedBy, user.id as string));
+
         const [updated] = await db
           .update(applicants)
           .set({ status })
-          .where(eq(applicants.id, id))
+          .where(
+            user.role === "ADMIN"
+              ? eq(applicants.id, id)
+              : and(eq(applicants.id, id), inArray(applicants.job_id, ownJobs))
+          )
           .returning();
 
         if (!updated) {

@@ -1,10 +1,5 @@
 import { z } from "zod";
 
-export const appliedAsRecruiterSchema = z.object({
-  userId: z.string(),
-  approved: z.enum(["APPROVED", "REJECTED", "PENDING"]),
-});
-
 export const jobSchema = z.object({
   title: z.string().min(2, {}),
   description: z.string().min(2, {}),

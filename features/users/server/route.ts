@@ -3,7 +3,8 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { db } from "@/config/db";
 import { users } from "@/db/users-schema";
-import { and, ilike, like, ne, or } from "drizzle-orm";
+import { maskEmail } from "@/lib/people";
+import { and, eq, ilike, ne, or } from "drizzle-orm";
 import { auth } from "@/auth";
 
 const app = new Hono().get(
@@ -37,20 +38,32 @@ const app = new Hono().get(
         });
       }
 
-      const usersList = await db
-        .select()
+      const found = await db
+        .select({
+          id: users.id,
+          name: users.name,
+          image: users.image,
+          email: users.email,
+        })
         .from(users)
         .where(
           and(
             ne(users.id, userId),
             or(
-              like(users.email, `%${collaborators}%`),
+              eq(users.email, collaborators),
               ilike(users.name, `%${collaborators}%`)
             )
           )
-        );
+        )
+        .limit(20);
 
-      if (!usersList || usersList.length === 0) {
+      // Whoever knows the address sees it; a search by name shows only its start.
+      const usersList = found.map((user) => ({
+        ...user,
+        email: user.email === collaborators ? user.email : maskEmail(user.email),
+      }));
+
+      if (usersList.length === 0) {
         return c.json({
           success: false,
           message: "User not found",

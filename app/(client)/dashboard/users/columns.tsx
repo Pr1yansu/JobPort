@@ -9,8 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import UserCellActions from "./user-actions";
 
 type ResponseType = InferResponseType<
-  (typeof client.api.data.users.user)[":id"]["$get"]
->;
+  (typeof client.api.data.users.users)["$get"]
+>[number];
 
 export const columns: ColumnDef<ResponseType>[] = [
   {

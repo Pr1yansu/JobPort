@@ -24,10 +24,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/utils/date-money";
-import { useRouter } from "next/navigation";
 
 const CompanyDetail = ({ id }: { id: string }) => {
-  const router = useRouter();
   const { data: session } = useSession();
   const { data, isLoading } = useGetCompanyById(id);
   const { mutate: followCompany, isPending: isFollowing } = useFollowCompany();
@@ -48,7 +46,6 @@ const CompanyDetail = ({ id }: { id: string }) => {
     return session.user.role === "RECRUITER" || session.user.role === "ADMIN";
   }, [session]);
 
-  if (!session) router.push("/auth/register");
 
   if (isLoading || !company) {
     return (

@@ -1,5 +1,3 @@
-"use server";
-
 import nodemailer from "nodemailer";
 
 const transporter = nodemailer.createTransport({
@@ -16,24 +14,20 @@ const sendMail = async ({
   to,
   subject,
   text,
-  html,
 }: {
   to: string;
   subject: string;
   text: string;
-  html: string;
 }) => {
   try {
-    const res = await transporter.sendMail({
+    await transporter.sendMail({
       from: process.env.MAIL_FROM,
       to,
       subject,
       text,
-      html,
     });
-    console.log(!!res.accepted);
   } catch (error) {
-    console.log(error);
+    console.error("Mail not sent:", error);
   }
 };
 

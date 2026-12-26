@@ -1,43 +1,29 @@
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/config/db";
 import { company } from "@/db/job-schema";
-import { eq, inArray } from "drizzle-orm";
-import { sendMail } from "./mail";
 import { users } from "@/db/users-schema";
+import { sendMail } from "./mail";
 
-async function notifyFollowers(
-  companyId: string,
-  title: string,
-  description: string
-) {
-  const companyRecord = await db
-    .select({
-      followers: company.followers,
-    })
-    .from(company)
-    .where(eq(company.id, companyId))
-    .limit(1);
+/** Tells everybody who follows a company that it has a new job. */
+export const notifyFollowers = async (companyId: string, jobTitle: string) => {
+  const hiring = await db.query.company.findFirst({
+    where: eq(company.id, companyId),
+    columns: { name: true, followers: true },
+  });
+  if (!hiring?.followers?.length) return;
 
-  if (!companyRecord.length || !companyRecord[0].followers?.length) return;
-
-  const followerEmails = await db
-    .select({
-      email: users.email,
-    })
+  const followers = await db
+    .select({ email: users.email })
     .from(users)
-    .where(inArray(users.id, companyRecord[0].followers));
+    .where(inArray(users.id, hiring.followers));
 
-  if (!followerEmails.length) return;
-
-  const mailPromises = followerEmails.map((follower) =>
-    sendMail({
-      to: follower.email,
-      subject: `New Job Posted: ${title}`,
-      text: `A new job titled "${title}" has been posted.`,
-      html: `<p>A new job titled "<strong>${title}</strong>" has been posted.</p><p>${description}</p>`,
-    })
+  await Promise.all(
+    followers.map(({ email }) =>
+      sendMail({
+        to: email,
+        subject: `${hiring.name} has a new job`,
+        text: `${hiring.name} is looking for: ${jobTitle}. You get this mail because you follow them on JobPort.`,
+      })
+    )
   );
-
-  await Promise.all(mailPromises);
-}
-
-export { notifyFollowers };
+};

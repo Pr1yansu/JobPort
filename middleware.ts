@@ -1,7 +1,12 @@
 import authConfig from "@/auth.config";
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
-import { API_ROUTES_START, AUTH_ROUTES_START, DEFAULT_ROUTE } from "@/routes";
+import {
+  API_ROUTES_START,
+  AUTH_ROUTES_START,
+  DEFAULT_ROUTE,
+  PUBLIC_ROUTES_START,
+} from "@/routes";
 
 const { auth } = NextAuth(authConfig);
 
@@ -9,7 +14,7 @@ export default auth(async function middleware(req) {
   const { pathname, origin } = req.nextUrl;
   const authenticated = !!req.auth;
 
-  if (pathname.startsWith(API_ROUTES_START)) {
+  if (pathname.startsWith(API_ROUTES_START) || pathname.startsWith(PUBLIC_ROUTES_START)) {
     return NextResponse.next();
   }
 

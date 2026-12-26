@@ -1,16 +1,13 @@
-import React from "react";
-import JobHeader from "@/app/_components/job-header";
-import JobSection from "./_sections/job-section";
+import { Metadata } from "next";
+import { Suspense } from "react";
+import { JobsBoard } from "@/features/jobs/components/jobs-board";
 
-const Jobs = () => {
-  return (
-    <div className="h-full">
-      <JobHeader />
-      <div className="py-5 h-full">
-        <JobSection />
-      </div>
-    </div>
-  );
-};
+export const metadata: Metadata = { title: "Jobs" };
+
+const Jobs = () => (
+  <Suspense>
+    <JobsBoard />
+  </Suspense>
+);
 
 export default Jobs;

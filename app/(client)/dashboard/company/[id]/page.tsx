@@ -1,18 +1,8 @@
-import React from "react";
-import CompanyDetail from "../_components/company-detail";
+import { Metadata } from "next";
+import { CompanyPage } from "@/features/companies/components/company-page";
 
-interface Params {
-  params: {
-    id: string;
-  };
-}
+export const metadata: Metadata = { title: "Company" };
 
-const CompanyDetails = ({ params }: Params) => {
-  return (
-    <div className="my-5">
-      <CompanyDetail id={params.id} />
-    </div>
-  );
-};
+const Company = ({ params }: { params: { id: string } }) => <CompanyPage id={params.id} />;
 
-export default CompanyDetails;
+export default Company;

@@ -1,17 +1,8 @@
-import React from "react";
-import UserTable from "./user-table";
 import { Metadata } from "next";
+import { PeopleList } from "@/features/users/components/people-list";
 
-export const metadata: Metadata = {
-  title: "Users",
-};
+export const metadata: Metadata = { title: "Users" };
 
-const Users = () => {
-  return (
-    <div className="container mx-auto py-10">
-      <UserTable />
-    </div>
-  );
-};
+const Users = () => <PeopleList />;
 
 export default Users;

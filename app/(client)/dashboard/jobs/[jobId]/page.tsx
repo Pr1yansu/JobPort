@@ -1,15 +1,8 @@
-import React from "react";
-import JobDetails from "@/app/_components/job-details";
+import { Metadata } from "next";
+import { JobPage } from "@/features/jobs/components/job-page";
 
-interface Params {
-  params: {
-    jobId: string;
-  };
-}
+export const metadata: Metadata = { title: "Job" };
 
-const JobDetail = ({ params }: Params) => {
-  const { jobId } = params;
-  return <JobDetails id={jobId} />;
-};
+const JobDetail = ({ params }: { params: { jobId: string } }) => <JobPage id={params.jobId} />;
 
 export default JobDetail;

@@ -1,103 +1,51 @@
 "use client";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { registerSchema } from "@/schema/auth";
+import { Form } from "@/components/ui/form";
 import { useRegister } from "@/features/auth/api/use-register";
-import { useRouter } from "next/navigation";
-import { DEFAULT_ROUTE } from "@/routes";
+import { useSignIn } from "@/features/auth/api/use-sign-in";
+import { registerSchema } from "@/schema/auth";
+import { TextField } from "@/components/ui/text-field";
 
 export default function RegisterForm() {
-  const router = useRouter();
   const { mutate, isPending } = useRegister();
-
+  const { enter, signingIn } = useSignIn();
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      name: "",
-    },
+    defaultValues: { name: "", email: "", password: "" },
   });
 
-  function onSubmit(values: z.infer<typeof registerSchema>) {
+  const register = (values: z.infer<typeof registerSchema>) =>
     mutate(values, {
-      onSuccess: () => {
-        router.push(DEFAULT_ROUTE);
+      onSuccess: ({ success }) => {
+        if (success) enter(values);
       },
     });
-  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Name</FormLabel>
-              <FormControl>
-                <Input placeholder="dummy" {...field} disabled={isPending} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
+      <form onSubmit={form.handleSubmit(register)} className="flex flex-col gap-4">
+        <TextField control={form.control} name="name" label="Name" autoComplete="name" />
+        <TextField
           control={form.control}
           name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder="dummymail@gmail.com"
-                  {...field}
-                  disabled={isPending}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
         />
-        <FormField
+        <TextField
           control={form.control}
           name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Password</FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="******"
-                  {...field}
-                  disabled={isPending}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label="Password"
+          type="password"
+          autoComplete="new-password"
         />
-        <Button
-          type="submit"
-          className="w-full"
-          size={"lg"}
-          disabled={isPending}
-        >
-          Sign Up
+        <Button type="submit" size="lg" disabled={isPending || !!signingIn}>
+          Create account
         </Button>
       </form>
     </Form>

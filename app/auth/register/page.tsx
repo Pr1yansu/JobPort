@@ -1,22 +1,31 @@
-import React from "react";
-import AuthCardWrapper from "@/components/auth/auth-card-wrapper";
+import Link from "next/link";
+import { Metadata } from "next";
+import { AuthFrame } from "@/components/auth/auth-frame";
 import RegisterForm from "@/components/auth/register-form";
+import { SocialAuth } from "@/components/auth/social-auth";
+import { enabledProviders } from "@/features/auth/social";
 
-const Register = () => {
-  return (
-    <div className="relative bg-gradient-to-r from-violet-400/80 via-indigo-200/80 to-indigo-400/80">
-      <div className="flex items-center  mx-auto justify-center min-h-screen max-w-screen-2xl relative">
-        <AuthCardWrapper
-          title="Signup"
-          redirectLink="/auth/login"
-          redirectText="login"
-          socials={true}
-        >
-          <RegisterForm />
-        </AuthCardWrapper>
-      </div>
-    </div>
-  );
-};
+export const metadata: Metadata = { title: "Create an account" };
+
+const Register = () => (
+  <AuthFrame
+    word="JOIN"
+    title="Apply with one tap"
+    text="Save the jobs you like, send an application, and see each step up to the offer."
+  >
+    <h2 className="text-[28px] font-bold tracking-[-0.025em]">Create an account</h2>
+    <RegisterForm />
+    <SocialAuth providers={enabledProviders()} />
+    <p className="text-[15px] text-soft">
+      Already have one?{" "}
+      <Link
+        href="/auth/login"
+        className="inline-block px-1 py-3 font-semibold text-ink underline underline-offset-4 hover:text-blue"
+      >
+        Sign in
+      </Link>
+    </p>
+  </AuthFrame>
+);
 
 export default Register;

@@ -1,21 +1,21 @@
-import { SidebarProvider } from "@/components/ui/sidebar";
-import React from "react";
-import { AppSidebar } from "../_components/app-sidebar";
-import Navbar from "@/components/header/navbar";
-import RecruiterModal from "../_components/_modals/recruiter-modal";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { TabBar } from "@/components/shell/tab-bar";
+import { TopBar } from "@/components/shell/top-bar";
 
-const ClientLayout = ({ children }: { children: React.ReactNode }) => {
+const ClientLayout = async ({ children }: { children: React.ReactNode }) => {
+  const session = await auth();
+  if (!session?.user) redirect("/auth/login");
+
+  const { name, email, image, role } = session.user;
+  const shownName = name || email || "Your account";
+
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <main className="p-5 w-full max-w-screen-2xl mx-auto resume-background">
-        <div className="flex gap-2 items-center no-print">
-          <Navbar />
-        </div>
-        {children}
-        <RecruiterModal />
-      </main>
-    </SidebarProvider>
+    <>
+      <TopBar name={shownName} image={image} role={role ?? "USER"} />
+      <main className="mx-auto max-w-page px-5 pb-28 pt-6 md:px-10 md:pb-16 md:pt-9">{children}</main>
+      <TabBar role={role ?? "USER"} />
+    </>
   );
 };
 

@@ -1,169 +1,42 @@
 "use client";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Form } from "@/components/ui/form";
+import { useSignIn } from "@/features/auth/api/use-sign-in";
 import { loginSchema } from "@/schema/auth";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { DEFAULT_ROUTE } from "@/routes";
-import {
-  Drawer,
-  DrawerTrigger,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerClose,
-} from "@/components/ui/drawer";
-import { useState } from "react";
-import { toast } from "sonner";
+import { TextField } from "@/components/ui/text-field";
 
 export default function LoginForm() {
-  const router = useRouter();
-  const [isPending, setIsPending] = useState(false);
+  const { enter, signingIn } = useSignIn();
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
   });
-
-  async function onSubmit(values: z.infer<typeof loginSchema>) {
-    setIsPending(true);
-    try {
-      const result = await signIn("credentials", {
-        redirect: false,
-        email: values.email,
-        password: values.password,
-      });
-
-      if (result?.error) {
-        toast.error("Invalid credentials or user not found");
-      } else {
-        toast.success("User logged in successfully");
-        router.push(DEFAULT_ROUTE);
-        router.refresh();
-      }
-    } catch (error) {
-      toast.error("Failed to log in");
-    } finally {
-      setIsPending(false);
-    }
-  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
+      <form onSubmit={form.handleSubmit(enter)} className="flex flex-col gap-4">
+        <TextField
           control={form.control}
           name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder="dummymail@gmail.com"
-                  {...field}
-                  disabled={isPending}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
         />
-        <FormField
+        <TextField
           control={form.control}
           name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Password</FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="******"
-                  {...field}
-                  disabled={isPending}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label="Password"
+          type="password"
+          autoComplete="current-password"
         />
-        <Button
-          type="submit"
-          className="w-full"
-          disabled={isPending}
-          size={"lg"}
-        >
-          Login
+        <Button type="submit" size="lg" disabled={!!signingIn}>
+          {signingIn ? "Signing in" : "Sign in"}
         </Button>
-        <div className="mt-2">
-          <Drawer>
-            <DrawerTrigger asChild>
-              <Button variant="outline" className="w-full" type="button">
-                Use Demo Accounts
-              </Button>
-            </DrawerTrigger>
-            <DrawerContent>
-              <DrawerHeader>
-                <DrawerTitle>Demo Accounts</DrawerTitle>
-                <DrawerDescription>
-                  Click a role to autofill email and password.
-                </DrawerDescription>
-              </DrawerHeader>
-              <div className="grid gap-2 p-4">
-                <Button
-                  type="button"
-                  onClick={() => {
-                    form.setValue("email", "admin@demo.com");
-                    form.setValue("password", "demo1234");
-                  }}
-                >
-                  Admin — admin@demo.com
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    form.setValue("email", "recruiter@demo.com");
-                    form.setValue("password", "demo1234");
-                  }}
-                >
-                  Recruiter — recruiter@demo.com
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    form.setValue("email", "user@demo.com");
-                    form.setValue("password", "demo1234");
-                  }}
-                >
-                  User — user@demo.com
-                </Button>
-              </div>
-              <DrawerFooter>
-                <DrawerClose asChild>
-                  <Button variant="secondary" type="button">
-                    Close
-                  </Button>
-                </DrawerClose>
-              </DrawerFooter>
-            </DrawerContent>
-          </Drawer>
-        </div>
       </form>
     </Form>
   );

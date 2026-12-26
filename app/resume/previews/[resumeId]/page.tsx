@@ -1,64 +1,38 @@
-"use client";
-
-import MainResume from "@/app/(client)/dashboard/resume/[resumeId]/_components/main-resume";
+import { Metadata } from "next";
+import Link from "next/link";
+import { fetchQuery } from "convex/nextjs";
+import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
-import { useParams } from "next/navigation";
-import React from "react";
-import { Loader2 } from "lucide-react";
-import { useSession } from "next-auth/react";
+import { ResumeSheet } from "@/features/resumes/components/resume-sheet";
 
-const ResumePreviewShare = () => {
-  const { data: session } = useSession();
-  const params = useParams();
-  const resume = useQuery(api.resume.getResume, {
-    collaboratorId: session?.user.id || "",
-    id: params.resumeId as Id<"resumes">,
-  });
-  const sections = useQuery(api.resumeSections.getSections, {
-    resumeId: params.resumeId as Id<"resumes">,
-  });
+// Whoever has the link may read it. Search engines get no link.
+export const metadata: Metadata = {
+  title: "Resume",
+  robots: { index: false, follow: false },
+};
 
-  if (resume === undefined) {
+const PublicResume = async ({ params }: { params: { resumeId: string } }) => {
+  const resume = await fetchQuery(api.resume.getPublishedResume, { id: params.resumeId });
+
+  if (!resume) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-50">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!resume || !session?.user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50 p-4">
-        <div className="max-w-md w-full bg-white shadow-lg rounded-lg overflow-hidden">
-          <div className="p-6">
-            <h3 className="text-center text-xl font-semibold text-gray-800 mb-4">
-              Access Denied
-            </h3>
-            <p className="text-center text-gray-600">
-              You don't have permission to view this resume. The owner hasn't
-              added you as a collaborator or made it public.
-            </p>
-          </div>
-          <div className="bg-gray-50 px-6 py-4">
-            <p className="text-sm text-gray-500 text-center">
-              Please ask the owner to share it publicly or add you as a
-              collaborator.
-            </p>
-          </div>
-        </div>
-      </div>
+      <main className="mx-auto flex max-w-page flex-col items-start gap-5 px-5 py-16 md:px-10">
+        <h1 className="text-4xl font-bold tracking-[-0.035em]">This resume isn't public</h1>
+        <p className="max-w-[44ch] text-lg text-soft">
+          Its owner has taken it back, or the link is incomplete.
+        </p>
+        <Button asChild>
+          <Link href="/">Go to JobPort</Link>
+        </Button>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="p-6">
-        <MainResume resume={resume} sections={sections} />
-      </div>
-    </div>
+    <main className="min-h-dvh bg-white px-0 sm:bg-transparent sm:px-8 sm:py-10 print:p-0">
+      <ResumeSheet resume={resume} />
+    </main>
   );
 };
 
-export default ResumePreviewShare;
+export default PublicResume;

@@ -24,9 +24,10 @@ const AuthCardWrapper = ({
   children,
   socials = true,
 }: AuthCardWrapperProps) => {
-  const enableGoogle = !!process.env.GOOGLE_ID && !!process.env.GOOGLE_SECRET;
-  const enableGithub = !!process.env.GITHUB_ID && !!process.env.GITHUB_SECRET;
-  const enableFacebook = !!process.env.FACEBOOK_ID && !!process.env.FACEBOOK_SECRET;
+  // The names Auth.js itself reads, so a button only shows when it can work.
+  const enableGoogle = !!process.env.AUTH_GOOGLE_ID && !!process.env.AUTH_GOOGLE_SECRET;
+  const enableGithub = !!process.env.AUTH_GITHUB_ID && !!process.env.AUTH_GITHUB_SECRET;
+  const enableFacebook = !!process.env.AUTH_FACEBOOK_ID && !!process.env.AUTH_FACEBOOK_SECRET;
   const anySocial = socials && (enableGoogle || enableGithub || enableFacebook);
   return (
     <Card className="max-w-[400px] w-full shadow-md">

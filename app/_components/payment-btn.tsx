@@ -2,9 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { useRazorpayPayment } from "@/features/payment/api/use-payments";
+import { PREMIUM_PRICE } from "@/features/payment/price";
 import { toast } from "sonner";
 
-export default function RazorpayButton({ amount }: { amount: number }) {
+export default function RazorpayButton() {
   const { mutate, isPending } = useRazorpayPayment();
 
   const openRazorpay = (order: any) => {
@@ -21,11 +22,12 @@ export default function RazorpayButton({ amount }: { amount: number }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
           }),
         });
 
-        const verifyJson = await verifyRes.json();
-        if (verifyJson.message === "Payment successful") {
+        if (verifyRes.ok) {
           toast.success("Payment successful. You are now premium!");
         } else {
           toast.error("Payment verification failed.");
@@ -43,7 +45,7 @@ export default function RazorpayButton({ amount }: { amount: number }) {
   };
 
   const handleClick = () => {
-    mutate(100, {
+    mutate(undefined, {
       onSuccess: (data) => {
         openRazorpay(data);
       },
@@ -56,7 +58,7 @@ export default function RazorpayButton({ amount }: { amount: number }) {
       onClick={handleClick}
       disabled={isPending}
     >
-      {isPending ? "Processing..." : "Go Premium ₹100"}
+      {isPending ? "Processing..." : `Go Premium ₹${PREMIUM_PRICE}`}
     </Button>
   );
 }

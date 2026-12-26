@@ -49,7 +49,7 @@ export async function AppSidebar() {
               Premium User <Star className="size-3.5 fill-amber-500" />
             </div>
           ) : (
-            <RazorpayButton amount={100} />
+            <RazorpayButton />
           )}
         </div>
         {user.role === "USER" && <ApplyAsRecruiter />}

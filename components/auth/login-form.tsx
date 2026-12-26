@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { loginSchema } from "@/schema/auth";
-import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { DEFAULT_ROUTE } from "@/routes";
@@ -92,7 +91,13 @@ export default function LoginForm() {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input placeholder="******" {...field} disabled={isPending} />
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="******"
+                  {...field}
+                  disabled={isPending}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -106,15 +111,6 @@ export default function LoginForm() {
         >
           Login
         </Button>
-        <div className="flex justify-end items-center w-full">
-          <Link
-            href={"/auth/forgot-password"}
-            className="text-primary hover:underline p-2"
-          >
-            Forgot Password?
-          </Link>
-        </div>
-
         <div className="mt-2">
           <Drawer>
             <DrawerTrigger asChild>

@@ -7,6 +7,7 @@ import { users } from "@/db/users-schema";
 import { eq } from "drizzle-orm/expressions";
 import { auth, signIn, signOut } from "@/auth";
 import { hashPassword, comparePasswords } from "@/lib/password";
+import { isDemoAccount, listedPerson, maskEmail } from "@/lib/people";
 import { isRedirectError } from "next/dist/client/components/redirect";
 
 import { z } from "zod";
@@ -129,29 +130,17 @@ const app = new Hono()
         }),
       });
     }
-    const allUsers = await db.select().from(users);
-    return c.json(allUsers);
+    const everybody = await db.select(listedPerson).from(users);
+
+    return c.json(
+      isDemoAccount(user.email)
+        ? everybody.map((person) => ({
+            ...person,
+            email: maskEmail(person.email),
+          }))
+        : everybody
+    );
   })
-  .get(
-    "/user/:id",
-    zValidator(
-      "param",
-      z.object({
-        id: z.string(),
-      })
-    ),
-    async (c) => {
-      const { id } = c.req.valid("param");
-
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, id))
-        .limit(1);
-
-      return c.json(user);
-    }
-  )
   .patch(
     "/promote/recruiter/:id",
     zValidator("param", z.object({ id: z.string() })),
@@ -166,6 +155,13 @@ const app = new Hono()
             success: false,
             message: "Unauthorized",
           }),
+        });
+      }
+
+      if (isDemoAccount(user.email)) {
+        return c.json({
+          success: false,
+          message: "The demo admin can look around, but not change people",
         });
       }
 
@@ -220,6 +216,13 @@ const app = new Hono()
         });
       }
 
+      if (isDemoAccount(user.email)) {
+        return c.json({
+          success: false,
+          message: "The demo admin can look around, but not change people",
+        });
+      }
+
       const existingUser = await db
         .select()
         .from(users)
@@ -268,6 +271,13 @@ const app = new Hono()
             success: false,
             message: "Unauthorized",
           }),
+        });
+      }
+
+      if (isDemoAccount(user.email)) {
+        return c.json({
+          success: false,
+          message: "The demo admin can look around, but not change people",
         });
       }
 
@@ -322,6 +332,13 @@ const app = new Hono()
         });
       }
 
+      if (isDemoAccount(user.email)) {
+        return c.json({
+          success: false,
+          message: "The demo admin can look around, but not change people",
+        });
+      }
+
       const existingUser = await db
         .select()
         .from(users)
@@ -370,6 +387,13 @@ const app = new Hono()
             success: false,
             message: "Unauthorized",
           }),
+        });
+      }
+
+      if (isDemoAccount(user.email)) {
+        return c.json({
+          success: false,
+          message: "The demo admin can look around, but not change people",
         });
       }
 

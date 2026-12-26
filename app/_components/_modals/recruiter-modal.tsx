@@ -23,10 +23,7 @@ const RecruiterModal = () => {
 
   const handleAccept = () => {
     if (!session?.user?.id) return;
-    mutate({
-      userId: session?.user?.id,
-      approved: "PENDING",
-    });
+    mutate();
   };
 
   useEffect(() => {

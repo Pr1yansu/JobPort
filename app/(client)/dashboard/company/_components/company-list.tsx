@@ -6,9 +6,7 @@ import { useDeleteCompany } from "@/features/companies/api/use-company";
 import { useGetCompaniesByAuthenticatedUser } from "@/features/jobs/api/use-company";
 import { useConfirm } from "@/hooks/use-confirm";
 import { AtSign, Building2, Trash2 } from "lucide-react";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import React, { useMemo } from "react";
 import { FaLocationPin } from "react-icons/fa6";
 
@@ -17,18 +15,14 @@ const CompanyList = () => {
     "Are you sure you want to delete this company?",
     "This action cannot be undone. All posted jobs will be deleted."
   );
-  const { data: session } = useSession();
   const { mutate: deleteCompany, isPending: isDeleting } = useDeleteCompany();
 
-  const router = useRouter();
   const { data, isLoading } = useGetCompaniesByAuthenticatedUser();
 
   const companies = useMemo(() => {
     if (!data) return [];
     return data.companies;
   }, [data]);
-
-  if (!session) router.push("/auth/login");
 
   if (isLoading) {
     return (

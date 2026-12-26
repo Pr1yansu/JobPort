@@ -62,7 +62,7 @@ const JobDetails = ({ id }: JobDetailsProps) => {
   }
 
   const allApplicantsIds =
-    job?.applicants?.map((applicant) => applicant.user?.id || "") ?? [];
+    job?.applicants?.map((applicant) => applicant.userId || "") ?? [];
 
   return (
     <div

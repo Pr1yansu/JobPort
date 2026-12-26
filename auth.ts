@@ -2,11 +2,16 @@ import NextAuth from "next-auth";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import authConfig from "@/auth.config";
 import { db } from "@/config/db";
-import { users } from "@/db/users-schema";
+import { accounts, users, verificationTokens } from "@/db/users-schema";
 import { eq } from "drizzle-orm/expressions";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: DrizzleAdapter(db),
+  // With our own tables, so that a new account gets its default role.
+  adapter: DrizzleAdapter(db, {
+    usersTable: users,
+    accountsTable: accounts,
+    verificationTokensTable: verificationTokens,
+  }),
   session: {
     strategy: "jwt",
   },
@@ -14,7 +19,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token }) {
       return token;
     },
-    async signIn({ user }) {
+    async signIn({ user, account }) {
       if (!user || !user.id) {
         return false;
       }
@@ -25,8 +30,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         .where(eq(users.id, user.id))
         .limit(1);
 
+      // Somebody new from Google, GitHub or Facebook: the adapter creates the
+      // account right after this check, so there is nothing to find yet.
       if (!userData.length) {
-        return false;
+        return account?.provider !== "credentials";
       }
 
       const [u] = userData;
@@ -55,7 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.email = userData.email;
         session.user.name = userData.name;
         session.user.image = userData.image;
-        session.user.role = userData.role;
+        session.user.role = userData.role ?? "USER";
         session.user.premium = userData.premium || false;
       }
 
@@ -66,7 +73,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: {
     signIn: "/auth/login",
     signOut: "/",
-    error: "/error",
+    error: "/auth/login",
     verifyRequest: "/auth/verify-request",
   },
 });

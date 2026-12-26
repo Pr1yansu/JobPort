@@ -44,7 +44,7 @@ export default defineSchema({
       version: v.optional(v.string()),
       layout: v.optional(v.string()),
     }),
-  }),
+  }).index("by_owner", ["createdBy"]),
 
   sections: defineTable({
     resumeId: v.id("resumes"),
@@ -65,5 +65,5 @@ export default defineSchema({
         fontWeight: v.optional(v.string()),
       })
     ),
-  }),
+  }).index("by_resume", ["resumeId"]),
 });

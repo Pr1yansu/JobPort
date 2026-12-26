@@ -1,6 +1,12 @@
-import React from "react";
-import AuthCardWrapper from "@/components/auth/auth-card-wrapper";
+import Link from "next/link";
+import { Metadata } from "next";
+import { AuthFrame } from "@/components/auth/auth-frame";
+import { DemoRoles } from "@/components/auth/demo-roles";
 import LoginForm from "@/components/auth/login-form";
+import { SocialAuth } from "@/components/auth/social-auth";
+import { enabledProviders } from "@/features/auth/social";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 // Auth.js sends people back here with a reason when a social sign-in fails.
 const REASONS: Record<string, string> = {
@@ -13,24 +19,36 @@ const LoginPage = ({ searchParams }: { searchParams: { error?: string } }) => {
   const { error } = searchParams;
 
   return (
-    <div className="relative bg-gradient-to-r from-violet-400/80 via-indigo-200/80 to-indigo-400/80">
-      <div className="flex items-center  mx-auto justify-center min-h-screen max-w-screen-2xl relative">
-        <AuthCardWrapper
-          title="Login"
-          redirectLink="/auth/register"
-          redirectText="Signup"
-          socials={true}
-        >
-          {error && (
-            <p role="alert" className="mb-4 text-sm text-red-600">
-              {REASONS[error] ?? "That didn't work. Please try again."}
-            </p>
-          )}
-          <LoginForm />
-        </AuthCardWrapper>
+    <AuthFrame
+      word="JOBPORT"
+      title="Jobs that are open today"
+      text="Every job shows its pay and the day it closes. When it closes, it leaves the list."
+    >
+      <div className="flex flex-col gap-3.5">
+        <h2 className="text-[28px] font-bold tracking-[-0.025em]">Look around first</h2>
+        <DemoRoles />
       </div>
-      <div></div>
-    </div>
+      <hr className="border-line" />
+      <div className="flex flex-col gap-4">
+        <h2 className="text-xl font-bold">Sign in</h2>
+        {error && (
+          <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-destructive">
+            {REASONS[error] ?? "That didn't work. Please try again."}
+          </p>
+        )}
+        <LoginForm />
+        <SocialAuth providers={enabledProviders()} />
+        <p className="text-[15px] text-soft">
+          New here?{" "}
+          <Link
+            href="/auth/register"
+            className="inline-block px-1 py-3 font-semibold text-ink underline underline-offset-4 hover:text-blue"
+          >
+            Create an account
+          </Link>
+        </p>
+      </div>
+    </AuthFrame>
   );
 };
 

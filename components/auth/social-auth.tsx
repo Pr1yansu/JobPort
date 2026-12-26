@@ -1,53 +1,38 @@
 "use client";
-import React from "react";
-import { FaFacebook } from "react-icons/fa6";
+
+import { signIn } from "next-auth/react";
+import { FaFacebook, FaGithub } from "react-icons/fa6";
 import { FcGoogle } from "react-icons/fc";
 import { Button } from "@/components/ui/button";
-import { Github } from "lucide-react";
-import { signIn } from "next-auth/react";
 import { DEFAULT_ROUTE } from "@/routes";
 
+const ICONS = { google: FcGoogle, github: FaGithub, facebook: FaFacebook };
+
 type SocialAuthProps = {
-  google?: boolean;
-  facebook?: boolean;
-  github?: boolean;
+  providers: { id: keyof typeof ICONS; name: string }[];
 };
 
-const SocialAuth: React.FC<SocialAuthProps> = ({ google, facebook, github }) => {
+export function SocialAuth({ providers }: SocialAuthProps) {
+  if (!providers.length) return null;
+
   return (
-    <div className="flex gap-4 justify-center items-center">
-      {google && (
-        <Button
-          size={"icon"}
-          variant={"outline"}
-          aria-label="Continue with Google"
-          onClick={() => signIn("google", { callbackUrl: DEFAULT_ROUTE })}
-        >
-          <FcGoogle className="!size-6" />
-        </Button>
-      )}
-      {facebook && (
-        <Button
-          size={"icon"}
-          variant={"outline"}
-          aria-label="Continue with Facebook"
-          onClick={() => signIn("facebook", { callbackUrl: DEFAULT_ROUTE })}
-        >
-          <FaFacebook className="text-blue-700 !size-6" />
-        </Button>
-      )}
-      {github && (
-        <Button
-          size={"icon"}
-          variant={"outline"}
-          aria-label="Continue with GitHub"
-          onClick={() => signIn("github", { callbackUrl: DEFAULT_ROUTE })}
-        >
-          <Github className="text-black-900 !size-6" />
-        </Button>
-      )}
+    <div className="grid auto-cols-fr grid-flow-col gap-2.5">
+      {providers.map(({ id, name }) => {
+        const Icon = ICONS[id];
+        return (
+          <Button
+            key={id}
+            type="button"
+            variant="secondary"
+            aria-label={`Continue with ${name}`}
+            onClick={() => signIn(id, { callbackUrl: DEFAULT_ROUTE })}
+            className="h-12 px-2"
+          >
+            <Icon />
+            {name}
+          </Button>
+        );
+      })}
     </div>
   );
-};
-
-export default SocialAuth;
+}

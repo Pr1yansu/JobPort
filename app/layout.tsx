@@ -1,77 +1,36 @@
-import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/components/query-provider";
-import { Toaster } from "sonner";
-import InboxModal from "./_components/_modals/inbox-modal";
+import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "next-auth/react";
-import ConvexProviderClient from "@/providers/convex-provider";
 
-const poppins = Poppins({
-  weight: ["400", "500", "600", "700"],
+const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
+  variable: "--font-schibsted",
 });
 
 const siteName = "JobPort";
-const siteDescription = "Discover jobs, manage applications, and hire faster with JobPort.";
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const siteDescription =
+  "Jobs that are open today, with their pay and the day they close. Apply with one tap and follow every step.";
+
+const { NEXT_PUBLIC_APP_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
+const siteUrl =
+  NEXT_PUBLIC_APP_URL ||
+  (VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: {
-    default: siteName,
-    template: "%s | JobPort",
-  },
+  title: { default: siteName, template: `%s | ${siteName}` },
   description: siteDescription,
-  keywords: [
-    "jobs",
-    "hiring",
-    "recruiting",
-    "careers",
-    "JobPort",
-    "job board",
-    "apply jobs",
-  ],
-  authors: [{ name: "JobPort" }],
-  creator: "JobPort",
-  publisher: "JobPort",
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-snippet": -1,
-      "max-image-preview": "large",
-      "max-video-preview": -1,
-    },
-  },
-  openGraph: {
-    type: "website",
-    url: siteUrl,
-    siteName,
-    title: siteName,
-    description: siteDescription,
-    locale: "en_US",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: siteName,
-    description: siteDescription,
-    creator: "@jobport",
-  },
-  alternates: {
-    canonical: siteUrl,
-  },
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
-  ],
-  viewport: {
-    width: "device-width",
-    initialScale: 1,
-    maximumScale: 1,
-  },
+  openGraph: { type: "website", siteName, title: siteName, description: siteDescription },
+  twitter: { card: "summary", title: siteName, description: siteDescription },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F5F6F8",
 };
 
 export default async function RootLayout({
@@ -83,20 +42,14 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta httpEquiv="Content-Security-Policy" content="upgrade-insecure-requests" />
-        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
       </head>
-      <body className={`${poppins.className} antialiased`}>
-        <ConvexProviderClient>
-          <SessionProvider>
-            <QueryProvider>
-              <>
-                {children}
-                <Toaster />
-                <InboxModal />
-              </>
-            </QueryProvider>
-          </SessionProvider>
-        </ConvexProviderClient>
+      <body className={`${schibsted.variable} font-sans antialiased`}>
+        <SessionProvider>
+          <QueryProvider>
+            {children}
+            <Toaster />
+          </QueryProvider>
+        </SessionProvider>
       </body>
     </html>
   );

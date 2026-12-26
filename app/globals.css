@@ -2,154 +2,123 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-  overflow-x: hidden;
-}
-
-
-@layer base {
-
-  #rich-text-editor ul,
-  #rich-text-editor ol,
-  .rich-text ul,
-  .rich-text ol {
-    list-style-type: revert;
-    @apply text-sm pl-5 text-zinc-800;
-  }
-}
-
-
-@media print {
-  .no-print {
-    display: none;
-  }
-
-  .resume-background {
-    padding: 0%;
-    margin: 0%;
-  }
-
-  #main-resume {
-    display: block;
-    height: 100% !important;
-    width: 100% !important;
-    box-shadow: none;
-  }
-}
-
-@page {
-  size: auto;
-  margin: 0;
-}
-
-.rdp-vhidden {
-  @apply hidden;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
+/* The colours of JobPort, as "hue saturation lightness" so Tailwind can add opacity.
+   Blue is for things you can do, yellow only for "closes soon" and "saved". */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --ground: 220 17.6% 96.7%;
+    --ink: 222.9 14.3% 9.6%;
+    --soft: 220 9.5% 37.3%;
+    --line: 220 14.8% 88%;
+    --sky: 218.2 100% 91.4%;
+    --blue: 225.7 82.1% 48.2%;
+    --yellow: 46.1 100% 56.1%;
+    --red: 3.2 73.3% 45.5%;
+    --white: 0 0% 100%;
+
+    /* The names the shared parts in components/ui ask for. */
+    --background: var(--ground);
+    --foreground: var(--ink);
+    --card: var(--white);
+    --card-foreground: var(--ink);
+    --popover: var(--white);
+    --popover-foreground: var(--ink);
+    --primary: var(--blue);
+    --primary-foreground: var(--white);
+    --secondary: var(--ground);
+    --secondary-foreground: var(--ink);
+    --muted: var(--ground);
+    --muted-foreground: var(--soft);
+    --accent: var(--ground);
+    --accent-foreground: var(--ink);
+    --destructive: var(--red);
+    --destructive-foreground: var(--white);
+    --border: var(--line);
+    --input: var(--line);
+    --ring: var(--yellow);
+    --radius: 0.75rem;
   }
 
-  .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-}
-
-@layer base {
   * {
     @apply border-border;
   }
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  :where(a, button, input, textarea, [role="button"], [tabindex]):focus-visible {
+    outline: 3px solid hsl(var(--yellow));
+    outline-offset: 2px;
+  }
+
+  .rich-text ul,
+  .rich-text ol,
+  #rich-text-editor ul,
+  #rich-text-editor ol {
+    list-style-type: revert;
+    padding-left: 1.25rem;
+  }
+
+  .rich-text > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .rich-text h2 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .rich-text > * + h2 {
+    margin-top: 1.5rem;
+  }
+}
+
+@layer components {
+  /* A button or card that answers the pointer. */
+  .press {
+    transition: transform 0.15s, background-color 0.15s, box-shadow 0.15s;
+  }
+
+  .press:hover {
+    transform: translateY(-1px);
+  }
+
+  .press:active {
+    transform: translateY(1px);
+  }
+
+  .press:disabled {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Printing a resume: the sheet alone, with the margins of the paper. */
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    background: none;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }

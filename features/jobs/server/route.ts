@@ -13,11 +13,7 @@ import {
   applicants,
 } from "@/db/job-schema";
 import {
-  companySchema,
-  experienceLevelSchema,
-  jobLocationSchema,
   jobSchema,
-  jobTypeSchema,
   skillSchema,
 } from "@/schema/job-schema";
 import { users } from "@/db/users-schema";
@@ -27,15 +23,19 @@ import {
   or,
   ilike,
   and,
+  asc,
   desc,
+  gte,
+  lt,
   lte,
   exists,
   inArray,
 } from "drizzle-orm/expressions";
 import { auth } from "@/auth";
 import { isDemoAccount, maskEmail, shownPerson } from "@/lib/people";
-import { sendMail } from "@/utils/mail";
+import { endOfDay } from "@/utils/deadline";
 import { notifyFollowers } from "@/utils/notify-followers";
+import { mailAdmins } from "./mail-admins";
 
 const app = new Hono()
   .post(
@@ -52,13 +52,6 @@ const app = new Hono()
         // Only an admin's decision moves an application on from here.
         const approved = "PENDING" as const;
 
-        const adminsArr = await db
-          .select()
-          .from(users)
-          .where(eq(users.role, "ADMIN"));
-
-        const [admins] = adminsArr;
-
         const existingApplication = await db
           .select()
           .from(appliedAsRecruiter)
@@ -74,40 +67,32 @@ const app = new Hono()
             appliedDate: new Date(),
           });
 
-          for (let i = 0; i < adminsArr.length; i++) {
-            const admin = adminsArr[i];
-            await sendMail({
-              to: admin.email,
-              subject: "New recruiter application",
-              text: `A new user with id ${userId} has applied as a recruiter. Please review the application.`,
-              html: `A new user with id ${userId} has applied as a recruiter. Please review the application.`,
-            });
-          }
+          await mailAdmins(session.user);
 
           return c.json({
             success: true,
-            message: "Applied as recruiter successfully",
+            message: "Your request is on its way",
           });
         }
 
         if (application.maximumTimeAllowed <= 0) {
           return c.json({
             success: false,
-            message: "Maximum time allowed reached",
+            message: "You have asked often enough. Please wait for an answer.",
           });
         }
 
         if (application.approved === "APPROVED") {
           return c.json({
             success: false,
-            message: "User is already approved as recruiter",
+            message: "You can already hire",
           });
         }
 
         if (application.approved === "REJECTED") {
           return c.json({
             success: false,
-            message: "User is already rejected as recruiter",
+            message: "An admin has already said no",
           });
         }
 
@@ -120,19 +105,11 @@ const app = new Hono()
           })
           .where(eq(appliedAsRecruiter.userId, userId));
 
-        for (let i = 0; i < adminsArr.length; i++) {
-          const admin = adminsArr[i];
-          await sendMail({
-            to: admin.email,
-            subject: "New recruiter application",
-            text: `A user with id ${userId} has applied as a recruiter. Please review the application.`,
-            html: `A user with id ${userId} has applied as a recruiter. Please review the application.`,
-          });
-        }
+        await mailAdmins(session.user);
 
         return c.json({
           success: true,
-          message: "Applied as recruiter successfully",
+          message: "Your request is on its way",
         });
       } catch (error) {
         console.log(error);
@@ -143,303 +120,24 @@ const app = new Hono()
       }
     }
   )
-  .post("/add/company", zValidator("json", companySchema), async (c) => {
-    try {
-      const session = await auth();
-      const user = session?.user;
-
-      if (!user) {
-        return c.json({
-          success: false,
-          message: "User not found",
-        });
-      }
-
-      if (user.role === "USER") {
-        return c.json({
-          success: false,
-          message: "User not authorized",
-        });
-      }
-
-      const { address, description, email, logoUrl, name, phone, website } =
-        c.req.valid("json");
-
-      const conditions = [
-        name ? eq(company.name, name) : undefined,
-        email ? eq(company.email, email) : undefined,
-        phone ? eq(company.phone, phone) : undefined,
-        website ? eq(company.website, website) : undefined,
-      ].filter(Boolean);
-
-      const existingCompany = await db
-        .select()
-        .from(company)
-        .where(or(...conditions))
-        .limit(1);
-
-      const [companyExists] = existingCompany;
-
-      if (companyExists) {
-        return c.json({
-          success: false,
-          message: "Company already exists",
-        });
-      }
-
-      await db.insert(company).values({
-        address,
-        description,
-        email,
-        logoUrl,
-        name,
-        phone,
-        website,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        createdBy: user.id as string,
-      });
-
-      return c.json({
-        success: true,
-        message:
-          "Company added successfully you can update it from Company tab",
-      });
-    } catch (error) {
-      console.log(error);
-      return c.json({
-        success: false,
-        message: "Failed to add company",
-      });
-    }
-  })
-  .post("/add/jobType", zValidator("json", jobTypeSchema), async (c) => {
-    try {
-      const session = await auth();
-      const user = session?.user;
-
-      if (!user) {
-        return c.json({
-          success: false,
-          message: "User not found",
-        });
-      }
-
-      if (user.role === "USER") {
-        return c.json({
-          success: false,
-          message: "User not authorized",
-        });
-      }
-
-      const { description, label, value } = c.req.valid("json");
-
-      const existingJobType = await db
-        .select()
-        .from(jobTypes)
-        .where(eq(jobTypes.value, value))
-        .limit(1);
-
-      const [jobTypeExists] = existingJobType;
-
-      if (jobTypeExists) {
-        return c.json({
-          success: false,
-          message: "Job type already exists",
-        });
-      }
-
-      await db.insert(jobTypes).values({
-        description,
-        label,
-        value,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        createdBy: user.id as string,
-      });
-
-      return c.json({
-        success: true,
-        message: "Job type added successfully",
-      });
-    } catch (error) {
-      console.log(error);
-      return c.json({
-        success: false,
-        message: "Failed to add job type",
-      });
-    }
-  })
-  .post(
-    "/add/jobLocation",
-    zValidator("json", jobLocationSchema),
-    async (c) => {
-      try {
-        const session = await auth();
-        const user = session?.user;
-
-        if (!user) {
-          return c.json({
-            success: false,
-            message: "User not found",
-          });
-        }
-
-        if (user.role === "USER") {
-          return c.json({
-            success: false,
-            message: "User not authorized",
-          });
-        }
-
-        const { description, label, value } = c.req.valid("json");
-
-        const existingJobLocation = await db
-          .select()
-          .from(jobLocations)
-          .where(eq(jobLocations.value, value))
-          .limit(1);
-
-        const [jobLocationExists] = existingJobLocation;
-
-        if (jobLocationExists) {
-          return c.json({
-            success: false,
-            message: "Job location already exists",
-          });
-        }
-
-        await db.insert(jobLocations).values({
-          description,
-          label,
-          value,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          createdBy: user.id as string,
-        });
-
-        return c.json({
-          success: true,
-          message: "Job location added successfully",
-        });
-      } catch (error) {
-        console.log(error);
-        return c.json({
-          success: false,
-          message: "Failed to add job location",
-        });
-      }
-    }
-  )
-  .post(
-    "/add/experienceLevel",
-    zValidator("json", experienceLevelSchema),
-    async (c) => {
-      try {
-        const session = await auth();
-        const user = session?.user;
-
-        if (!user) {
-          return c.json({
-            success: false,
-            message: "User not found",
-          });
-        }
-
-        if (user.role === "USER") {
-          return c.json({
-            success: false,
-            message: "User not authorized",
-          });
-        }
-
-        const { description, label, value } = c.req.valid("json");
-
-        const existingExperienceLevel = await db
-          .select()
-          .from(experienceLevels)
-          .where(eq(experienceLevels.value, value))
-          .limit(1);
-
-        const [experienceLevelExists] = existingExperienceLevel;
-
-        if (experienceLevelExists) {
-          return c.json({
-            success: false,
-            message: "Experience level already exists",
-          });
-        }
-
-        await db.insert(experienceLevels).values({
-          description,
-          label,
-          value,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          createdBy: user.id as string,
-        });
-
-        return c.json({
-          success: true,
-          message: "Experience level added successfully",
-        });
-      } catch (error) {
-        console.log(error);
-        return c.json({
-          success: false,
-          message: "Failed to add experience level",
-        });
-      }
-    }
-  )
   .post("/add/skills", zValidator("json", skillSchema), async (c) => {
-    try {
-      const session = await auth();
-      const user = session?.user;
+    const session = await auth();
+    const user = session?.user;
 
-      if (!user) {
-        return c.json({
-          success: false,
-          message: "User not found",
-        });
-      }
-
-      const body = c.req.valid("json");
-
-      const existingSkills = await db
-        .select()
-        .from(skills)
-        .where(eq(skills.value, body.value))
-        .limit(1);
-
-      const [skillExists] = existingSkills;
-
-      if (skillExists) {
-        return c.json({
-          success: false,
-          message: "Skill already exists",
-        });
-      }
-
-      await db.insert(skills).values({
-        label: body.label,
-        value: body.value,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        createdBy: user.id as string,
-      });
-
-      return c.json({
-        success: true,
-        message: "Skills added successfully",
-      });
-    } catch (error) {
-      console.log(error);
-      return c.json({
-        success: false,
-        message: "Failed to add skill",
-      });
+    if (!user?.id || user.role === "USER") {
+      return c.json({ id: null, message: "Only people who hire can add a skill" });
     }
+
+    const { label, value } = c.req.valid("json");
+    const existing = await db.query.skills.findFirst({ where: eq(skills.value, value) });
+    if (existing) return c.json({ id: existing.id, message: "Already in the list" });
+
+    const [added] = await db
+      .insert(skills)
+      .values({ label, value, createdBy: user.id })
+      .returning({ id: skills.id });
+
+    return c.json({ id: added.id, message: `${label} added` });
   })
   .post("/create/job", zValidator("json", jobSchema), async (c) => {
     try {
@@ -497,6 +195,14 @@ const app = new Hono()
         }
       }
 
+      const [own] = await db
+        .select({ id: company.id })
+        .from(company)
+        .where(and(eq(company.id, companyId), eq(company.createdBy, user.id as string)));
+      if (!own && user.role !== "ADMIN") {
+        return c.json({ success: false, message: "You can only post for your own companies" });
+      }
+
       // Check if all skills exist
       const existingSkills = await db
         .select()
@@ -514,7 +220,7 @@ const app = new Hono()
         .insert(jobs)
         .values({
           companyId,
-          deadline: new Date(deadline),
+          deadline: endOfDay(deadline),
           description,
           experienceLevelId,
           jobLocationId,
@@ -533,30 +239,13 @@ const app = new Hono()
 
       // Anybody can post with a demo account, so those posts send no mail.
       if (!isDemoAccount(user.email)) {
-        await notifyFollowers(companyId, title, description);
+        await notifyFollowers(companyId, title);
       }
 
       return c.json({ success: true, message: "Job posted successfully" });
     } catch (error) {
       console.error(error);
       return c.json({ success: false, message: "Failed to create job" });
-    }
-  })
-  .get("/companies", async (c) => {
-    try {
-      const companies = await db.select().from(company);
-      return c.json({
-        success: true,
-        companies,
-        message: "Companies fetched successfully",
-      });
-    } catch (error) {
-      console.log(error);
-      return c.json({
-        success: false,
-        companies: [],
-        message: "Failed to fetch companies",
-      });
     }
   })
   .get("/jobTypes", async (c) => {
@@ -715,21 +404,26 @@ const app = new Hono()
                 ? eq(jobs.experienceLevelId, experienceLevelId)
                 : undefined,
               jobTypeId ? eq(jobs.jobTypeId, jobTypeId) : undefined,
-              status ? eq(jobs.status, status) : undefined,
+              // Unless somebody asks for closed ones, only what can still be applied for.
+              status === "CLOSED"
+                ? or(eq(jobs.status, "CLOSED"), lt(jobs.deadline, new Date()))
+                : and(eq(jobs.status, "OPEN"), gte(jobs.deadline, new Date())),
               postedDate ? lte(jobs.postedDate, postedDate) : undefined
             ),
           with: {
-            company: true,
+            company: { columns: { followers: false } },
             jobType: true,
             jobLocation: true,
             postedByUser: { columns: shownPerson },
+            jobSkills: { with: { skill: true } },
           },
+          orderBy: asc(jobs.deadline),
         });
 
         const totalCount = data.length;
 
         return c.json({
-          success: false,
+          success: true,
           message: "Jobs fetched successfully",
           jobs: data,
           totalCount,
@@ -790,38 +484,6 @@ const app = new Hono()
         success: false,
         message: "Failed to fetch job",
         job: null,
-      });
-    }
-  })
-  .get("/companies/byUser", async (c) => {
-    try {
-      const session = await auth();
-      const user = session?.user;
-
-      if (!user) {
-        return c.json({
-          success: false,
-          message: "User not found",
-          companies: [],
-        });
-      }
-
-      const data = await db
-        .select()
-        .from(company)
-        .where(eq(company.createdBy, user.id as string));
-
-      return c.json({
-        success: true,
-        message: "Companies fetched successfully",
-        companies: data,
-      });
-    } catch (error) {
-      console.log(error);
-      return c.json({
-        success: false,
-        message: "Failed to fetch companies",
-        companies: [],
       });
     }
   })
@@ -929,47 +591,24 @@ const app = new Hono()
       // Get all applicants for jobs posted by current user
       const data = await db
         .select({
-          applicationId: applicants.id,
-          applicantId: users.id,
+          id: applicants.id,
           name: users.name,
           email: users.email,
-          avatar: users.image,
-          jobTitle: jobs.title,
-          company: company.name,
+          image: users.image,
+          jobId: jobs.id,
           appliedDate: applicants.appliedDate,
           status: applicants.status,
-          resumeUrl: applicants.resumeUrl,
         })
         .from(applicants)
-        .leftJoin(users, eq(applicants.userId, users.id))
-        .leftJoin(jobs, eq(applicants.job_id, jobs.id))
-        .leftJoin(company, eq(jobs.companyId, company.id))
+        .innerJoin(users, eq(applicants.userId, users.id))
+        .innerJoin(jobs, eq(applicants.job_id, jobs.id))
         .where(eq(jobs.postedBy, user.id as string))
         .orderBy(desc(applicants.appliedDate));
 
-      // Transform to match frontend format
-      const formatted = data.map((item) => ({
-        id: item.applicationId,
-        userId: item.applicantId,
-        name: item.name,
-        email:
-          item.email && isDemoAccount(user.email)
-            ? maskEmail(item.email)
-            : item.email,
-        avatar: item.avatar ?? "/placeholder.svg",
-        jobTitle: item.jobTitle,
-        company: item.company,
-        appliedDate: item.appliedDate?.toISOString().split("T")[0],
-        status: item.status as
-          | "REJECTED"
-          | "APPLIED"
-          | "INTERVIEWED"
-          | "OFFERED"
-          | null,
-        experience: "N/A",
-        location: "N/A",
-        skills: [],
-        resumeUrl: item.resumeUrl ?? "#",
+      const formatted = data.map((person) => ({
+        ...person,
+        status: person.status ?? ("APPLIED" as const),
+        email: person.email && isDemoAccount(user.email) ? maskEmail(person.email) : person.email,
       }));
 
       return c.json({
@@ -1056,10 +695,10 @@ const app = new Hono()
       const data = await db.query.jobs.findMany({
         where: (jobs) => eq(jobs.postedBy, user.id as string),
         with: {
-          company: true,
+          company: { columns: { name: true, logoUrl: true } },
           jobType: true,
           jobLocation: true,
-          applicants: true,
+          applicants: { columns: { id: true, status: true } },
         },
         orderBy: (jobs, { desc }) => [desc(jobs.postedDate)],
       });

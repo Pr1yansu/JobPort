@@ -3,9 +3,10 @@ import { HTTPException } from "hono/http-exception";
 import { zValidator } from "@hono/zod-validator";
 import { loginSchema, registerSchema } from "@/schema/auth";
 import { db } from "@/config/db";
+import { appliedAsRecruiter } from "@/db/job-schema";
 import { users } from "@/db/users-schema";
-import { eq } from "drizzle-orm/expressions";
-import { auth, signIn, signOut } from "@/auth";
+import { asc, eq } from "drizzle-orm";
+import { auth, signIn } from "@/auth";
 import { hashPassword, comparePasswords } from "@/lib/password";
 import { isDemoAccount, listedPerson, maskEmail } from "@/lib/people";
 import { isRedirectError } from "next/dist/client/components/redirect";
@@ -103,22 +104,6 @@ const app = new Hono()
       message: "User registered successfully",
     });
   })
-  .get("/logout", async (c) => {
-    try {
-      await signOut({
-        redirect: false,
-      });
-      return c.json({
-        success: true,
-        message: "User logged out successfully",
-      });
-    } catch (error) {
-      return c.json({
-        success: false,
-        message: "Failed to log out",
-      });
-    }
-  })
   .get("/users", async (c) => {
     const session = await auth();
     const user = session?.user;
@@ -130,15 +115,21 @@ const app = new Hono()
         }),
       });
     }
-    const everybody = await db.select(listedPerson).from(users);
+    const [everybody, waiting] = await Promise.all([
+      db.select(listedPerson).from(users).orderBy(asc(users.name)),
+      db
+        .select({ userId: appliedAsRecruiter.userId })
+        .from(appliedAsRecruiter)
+        .where(eq(appliedAsRecruiter.approved, "PENDING")),
+    ]);
+    const waitingIds = new Set(waiting.map(({ userId }) => userId));
 
     return c.json(
-      isDemoAccount(user.email)
-        ? everybody.map((person) => ({
-            ...person,
-            email: maskEmail(person.email),
-          }))
-        : everybody
+      everybody.map((person) => ({
+        ...person,
+        email: isDemoAccount(user.email) ? maskEmail(person.email) : person.email,
+        wantsToHire: person.role === "USER" && waitingIds.has(person.id),
+      }))
     );
   })
   .patch(
@@ -195,7 +186,7 @@ const app = new Hono()
 
       return c.json({
         success: true,
-        message: "User promoted to recruiter",
+        message: "They can hire now",
       });
     }
   )
@@ -253,7 +244,7 @@ const app = new Hono()
 
       return c.json({
         success: true,
-        message: "User promoted to admin",
+        message: "They are an admin now",
       });
     }
   )
@@ -311,7 +302,7 @@ const app = new Hono()
 
       return c.json({
         success: true,
-        message: "User demoted to user",
+        message: "They can no longer hire",
       });
     }
   )
@@ -369,7 +360,7 @@ const app = new Hono()
 
       return c.json({
         success: true,
-        message: "User banned",
+        message: "They are locked out",
       });
     }
   )
@@ -427,7 +418,7 @@ const app = new Hono()
 
       return c.json({
         success: true,
-        message: "User unbanned",
+        message: "They can sign in again",
       });
     }
   );

@@ -1,118 +1,76 @@
 # JobPort
 
-A job marketplace. Candidates find jobs, apply and build a resume. Recruiters manage their company and its openings once an admin approves them.
+A job board where every job shows its pay and the day it closes. People apply with one tap and follow each step up to the offer. Companies post jobs and sort who applied.
 
-[Open the live site](https://job-port-mocha.vercel.app)
+**[Open JobPort](https://job-port-mocha.vercel.app)** and pick a role on the first screen. No account needed.
 
-## Features
-- Auth with NextAuth (Credentials + providers)
-- Drizzle ORM on Neon Postgres
-- Rich job filters, bookmarking, and applications
-- Recruiter flow with company approvals
-- Payments (Razorpay integration)
-- Convex-backed resume builder (data seeded separately in Convex)
-- Seed scripts with Faker and Unsplash Source images
+## What it does
 
-## Tech Stack
-- Next.js 14, React 18, TypeScript, Tailwind
-- NextAuth, Drizzle ORM, Neon (Postgres)
-- Hono + React Query
-- Convex (resume features)
-- Razorpay
+**Looking for work**
+- A list of open jobs with the closing date on each, filters and a search
+- Apply with one tap, take it back, or save a job for later
+- Every application with the step it has reached
+- A resume editor that saves while you type, with a link to share and a page to print
+- Premium: open jobs one at a time, sorted by the skills of the jobs you liked
 
-## Getting Started
-Ensure `.env` contains:
+**Hiring**
+- A company page people can follow
+- Post a job and see it next to the form as you write
+- Applicants in four columns, from applied to offer
+
+**Running the site**
+- People who asked to hire, companies and accounts
+
+The flags are the international signal flags sailors use. A company without a logo gets the flag of its first letter.
+
+## Built with
+
+| Part | Tools |
+| --- | --- |
+| Site | Next.js 14, React 18, TypeScript, Tailwind |
+| API | Hono inside Next.js, typed on both sides, with React Query |
+| Data | PostgreSQL on Neon, Drizzle |
+| Resumes | Convex, so two people can edit one resume at once |
+| Sign-in | Auth.js with password, Google, GitHub or Facebook |
+| Payment | Razorpay |
+
+## Where things are
 
 ```
-DATABASE_URL=postgresql://...  # Neon connection
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your_secret
-AUTH_GITHUB_ID=...
-AUTH_GITHUB_SECRET=...
-AUTH_GOOGLE_ID=...
-AUTH_GOOGLE_SECRET=...
-AUTH_FACEBOOK_ID=...
-AUTH_FACEBOOK_SECRET=...
+app/            pages, thin on purpose
+features/       one folder per topic: its API route, hooks and components
+components/     shared parts: flags, navigation, form fields
+convex/         the functions behind the resumes
+db/             tables
+features/demo/  the sample companies and jobs
 ```
 
-Install and run locally (PowerShell):
+Who may see what is decided on the server:
+- `lib/people.ts` lists what one person may learn about another
+- `convex/access.ts` lets only the owner and invited people open a resume. The site signs a short-lived token (`features/resumes/server/token.ts`) and Convex checks it.
 
-```powershell
+## Run it
+
+You need Node 20, a PostgreSQL database on [Neon](https://neon.tech) and a [Convex](https://convex.dev) project.
+
+```bash
 npm install --legacy-peer-deps
+cp .env.example .env        # fill in the values
 npm run run:migration
+npm run db:seed             # demo accounts and sample jobs
 npm run dev
 ```
 
-Visit http://localhost:3000
+Convex reads the keys for the resume tokens from the site's address in `convex/auth.config.ts`. For your own copy, put your address there.
 
-## Database Seeding
+`npm run db:reset` empties every table. `npm run db:seed` never deletes anything.
 
-Seeding uses Drizzle on Postgres. It clears all existing data first, then inserts demo data.
+## The demo
 
-Commands (PowerShell):
+Three accounts are open to everybody: `user@demo.com`, `recruiter@demo.com` and `admin@demo.com`, all with the password `demo1234`. They can look at everything, but they can't change other people's accounts.
 
-```powershell
-npm run db:reset  # clear with per-table counts
-npm run db:seed   # clear + seed with per-table insert counts
-```
+Once a day Vercel calls `/api/ping`. It keeps the database awake, moves the closing dates of the sample jobs forward and removes what visitors posted (`features/demo/refresh.ts`).
 
-Seeds include:
-- Users (Admin, Recruiter, User) with demo credentials
-- Experience Levels, Job Types, Job Locations
-- Skills, Companies (Unsplash Source logos)
-- Jobs, Job-Skills, Applicants
-- Recruiter Applications, Orders
+## Release
 
-Demo credentials (also shown on the login page):
-- Admin: `admin@demo.com` / `demo1234`
-- Recruiter: `recruiter@demo.com` / `demo1234`
-- User: `user@demo.com` / `demo1234`
-
-Images are link-only via Unsplash Source.
-
-## SEO & Metadata
-- Global metadata configured in `app/layout.tsx` (title template, OpenGraph, Twitter card, canonical, robots, theme color, viewport).
-- Set `NEXT_PUBLIC_APP_URL` in `.env` to generate correct canonical/OG URLs.
-
-## Deploy
-- Provision a Neon PostgreSQL instance and set `DATABASE_URL`.
-- Set NextAuth provider secrets and `NEXTAUTH_SECRET`.
-- Build and start:
-
-```powershell
-npm run build
-npm start
-```
-
-## Scripts
-- `dev` — run dev server
-- `build` — production build
-- `start` — start production server
-- `run:migration` — apply Drizzle migrations
-- `db:reset` — clear all tables with counts
-- `db:seed` — full reseed with logs
-
-## Database Keep-Alive & Health Ping
-
-Neon serverless Postgres databases automatically go to sleep during periods of low usage. To keep the database warm and prevent cold-start delays:
-
-- **Endpoints**:
-  - `GET /api/ping`
-  - `GET /api/health`
-  - `GET /api/data/ping`
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "Database is alive and responsive",
-    "status": "healthy",
-    "database": "connected",
-    "latencyMs": 35,
-    "timestamp": "2026-07-26T07:16:56.000Z"
-  }
-  ```
-- **Automated Keep-Alive**:
-  - **Vercel Cron**: `vercel.json` is set to `0 0 * * *` (once per day) to comply with Vercel Hobby plan limits.
-  - **External Uptime Services (Recommended for Frequent Pings)**: For 5-10 minute pings to keep Neon Postgres warm continuously, configure `https://<your-domain>/api/ping` on free uptime services such as [cron-job.org](https://cron-job.org), [UptimeRobot](https://uptimerobot.com), or GitHub Actions.
-
-
+Vercel builds `main`. After the build, `scripts/deploy-convex.mjs` releases the Convex functions, so both always fit together. Previews of pull requests don't touch Convex.

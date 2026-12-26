@@ -1,148 +1,62 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { InferRequestType, InferResponseType } from "hono";
-
-import { client } from "@/lib/rpc";
 import { toast } from "sonner";
-import { ZodError } from "zod";
+import { client } from "@/lib/rpc";
 
-type DeleteCompanyRequest = InferRequestType<
-  (typeof client.api.data.companies.delete)[":id"]["$delete"]
->;
-type DeleteCompanyResponse = InferResponseType<
-  (typeof client.api.data.companies.delete)[":id"]["$delete"]
->;
+const api = client.api.data.companies;
 
-type FollowCompanyRequest = InferRequestType<
-  (typeof client.api.data.companies.follow)[":id"]["$patch"]
->;
-type FollowCompanyResponse = InferResponseType<
-  (typeof client.api.data.companies.follow)[":id"]["$patch"]
->;
+type Directory = InferResponseType<(typeof api)["$get"]>;
+export type ListedCompany = Directory["companies"][number];
+export type Company = NonNullable<InferResponseType<(typeof api)[":id"]["$get"]>["company"]>;
+export type CompanyValues = InferRequestType<(typeof api)["$post"]>["json"];
 
-type UpdateCompanyRequest = InferRequestType<
-  (typeof client.api.data.companies.update)[":id"]["$put"]
->;
-type UpdateCompanyResponse = InferResponseType<
-  (typeof client.api.data.companies.update)[":id"]["$put"]
->;
+const KEY = ["companies"];
 
-export type GetCompanyByIdResponse = InferResponseType<
-  (typeof client.api.data.companies)[":id"]["$get"]
->;
+export const useCompanies = () =>
+  useQuery({ queryKey: KEY, queryFn: async () => (await api.$get()).json() });
 
-export const useFollowCompany = () => {
-  const queryClient = useQueryClient();
-  const mutation = useMutation<
-    FollowCompanyResponse,
-    Error,
-    FollowCompanyRequest
-  >({
-    mutationFn: async (json) => {
-      const response =
-        await client.api.data.companies.follow[":id"]["$patch"](json);
-      return await response.json();
+export const useCompany = (id: string) =>
+  useQuery({
+    queryKey: [...KEY, id],
+    queryFn: async () => (await api[":id"].$get({ param: { id } })).json(),
+  });
+
+type Answer = { success: boolean; message: string };
+
+/** Sends a change, says how it went and brings the companies on screen up to date. */
+const useChange = <Input, Result extends Answer>(send: (input: Input) => Promise<Result>) => {
+  const cache = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: Input) => {
+      const result = await send(input);
+      if (!result.success) throw new Error(result.message);
+      return result;
     },
-    onSuccess: ({ message, success }) => {
-      if (success) {
-        toast.success(message);
-        queryClient.invalidateQueries({
-          queryKey: ["companies"],
-        });
-      } else {
-        toast.error(message);
-      }
+    onSuccess: ({ message }) => {
+      toast.success(message);
+      // Jobs show their company too.
+      return Promise.all([
+        cache.invalidateQueries({ queryKey: KEY }),
+        cache.invalidateQueries({ queryKey: ["jobs"] }),
+      ]);
     },
     onError: (error) => {
-      if (error instanceof ZodError) {
-        return toast.error(error.errors[0].message);
-      }
       toast.error(error.message);
     },
   });
-
-  return mutation;
 };
 
-export const useDeleteCompany = () => {
-  const queryClient = useQueryClient();
-  const mutation = useMutation<
-    DeleteCompanyResponse,
-    Error,
-    DeleteCompanyRequest
-  >({
-    mutationFn: async (json) => {
-      const response =
-        await client.api.data.companies.delete[":id"]["$delete"](json);
-      return await response.json();
-    },
-    onSuccess: ({ message, success }) => {
-      if (success) {
-        toast.success(message);
-        queryClient.invalidateQueries({
-          queryKey: ["companies"],
-        });
-      } else {
-        toast.error(message);
-      }
-    },
-    onError: (error) => {
-      if (error instanceof ZodError) {
-        return toast.error(error.errors[0].message);
-      }
-      toast.error(error.message);
-    },
-  });
+export const useAddCompany = () =>
+  useChange(async (json: CompanyValues) => (await api.$post({ json })).json());
 
-  return mutation;
-};
+export const useUpdateCompany = (id: string) =>
+  useChange(async (json: CompanyValues) =>
+    (await api.update[":id"].$put({ param: { id }, json })).json()
+  );
 
-export const useGetCompanyById = (id: string) => {
-  const query = useQuery<GetCompanyByIdResponse, Error>({
-    queryKey: ["companies", id],
-    queryFn: async () => {
-      const response = await client.api.data.companies[":id"]["$get"]({
-        param: {
-          id,
-        },
-      });
-      return await response.json();
-    },
-  });
+export const useDeleteCompany = () =>
+  useChange(async (id: string) => (await api.delete[":id"].$delete({ param: { id } })).json());
 
-  return query;
-};
-
-export const useUpdateCompany = () => {
-  const queryClient = useQueryClient();
-  const mutation = useMutation<
-    UpdateCompanyResponse,
-    Error,
-    UpdateCompanyRequest
-  >({
-    mutationFn: async ({ json, param }) => {
-      const response = await client.api.data.companies.update[":id"]["$put"]({
-        json,
-        param,
-      });
-      return await response.json();
-    },
-    onSuccess: ({ message, success }) => {
-      if (success) {
-        toast.success(message);
-        queryClient.invalidateQueries({
-          queryKey: ["companies"],
-        });
-      } else {
-        toast.error(message);
-      }
-    },
-    onError: (error) => {
-      if (error instanceof ZodError) {
-        return toast.error(error.errors[0].message);
-      }
-      toast.error(error.message);
-    },
-  });
-
-  return mutation;
-};
+export const useFollowCompany = () =>
+  useChange(async (id: string) => (await api.follow[":id"].$patch({ param: { id } })).json());

@@ -1,4 +1,5 @@
 {
+  "buildCommand": "next build && node scripts/deploy-convex.mjs",
   "crons": [
     {
       "path": "/api/ping",

@@ -9,61 +9,53 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface PromiseData {
-  resolve: (value: boolean) => void;
-}
+type Options = {
+  /** What the button does, in its own words. */
+  yes?: string;
+  /** Red, for what can't be taken back. */
+  danger?: boolean;
+};
 
+type Question = {
+  title: string;
+  description: string;
+  answer: (yes: boolean) => void;
+};
+
+/** Asks before something happens: `if (!(await confirm())) return;` */
 export const useConfirm = (
   defaultTitle: string,
-  defaultDescription: string
-): [
-  () => JSX.Element,
-  (customTitle?: string, customDescription?: string) => Promise<boolean>,
-] => {
-  const [promise, setPromise] = useState<PromiseData | null>(null);
-  const [title, setTitle] = useState(defaultTitle);
-  const [description, setDescription] = useState(defaultDescription);
+  defaultDescription: string,
+  { yes = "Continue", danger = true }: Options = {}
+) => {
+  const [question, setQuestion] = useState<Question>();
 
-  // Accept custom title and description for dynamic messages
-  const confirm = (customTitle?: string, customDescription?: string) =>
-    new Promise<boolean>((resolve) => {
-      setTitle(customTitle || defaultTitle);
-      setDescription(customDescription || defaultDescription);
-      setPromise({ resolve });
-    });
+  const confirm = (title = defaultTitle, description = defaultDescription) =>
+    new Promise<boolean>((answer) => setQuestion({ title, description, answer }));
 
-  const handleClose = () => {
-    setPromise(null);
-  };
-
-  const handleConfirm = () => {
-    promise?.resolve(true);
-    handleClose();
-  };
-
-  const handleCancel = () => {
-    promise?.resolve(false);
-    handleClose();
+  const answer = (yes: boolean) => {
+    question?.answer(yes);
+    setQuestion(undefined);
   };
 
   const ConfirmDialog = () => (
-    <Dialog open={promise !== null} onOpenChange={handleClose}>
+    <Dialog open={!!question} onOpenChange={(open) => !open && answer(false)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogTitle>{question?.title}</DialogTitle>
+          <DialogDescription>{question?.description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="pt-2">
-          <Button variant="outline" onClick={handleCancel}>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => answer(false)}>
             Cancel
           </Button>
-          <Button onClick={handleConfirm} variant="destructive">
-            Confirm
+          <Button variant={danger ? "destructive" : "default"} onClick={() => answer(true)}>
+            {yes}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 
-  return [ConfirmDialog, confirm];
+  return [ConfirmDialog, confirm] as const;
 };
